@@ -25,7 +25,8 @@
 
 namespace p2pool {
 
-static constexpr uint64_t MONERO_BLOCK_TIME = 120;
+// CAMO: 1-minute main chain blocks (name kept to keep upstream merges easy)
+static constexpr uint64_t MONERO_BLOCK_TIME = 60;
 
 class p2pool;
 class P2PServer;

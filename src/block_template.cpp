@@ -168,7 +168,8 @@ BlockTemplate& BlockTemplate::operator=(const BlockTemplate& b)
 
 static FORCEINLINE uint64_t get_base_reward(uint64_t already_generated_coins)
 {
-	const uint64_t result = ~already_generated_coins >> 19;
+	// CAMO: 1-minute blocks -> EMISSION_SPEED_FACTOR_PER_MINUTE (20) - (1 - 1) = 20 (Monero: 19 for 2-minute blocks)
+	const uint64_t result = ~already_generated_coins >> 20;
 	return (result < BASE_BLOCK_REWARD) ? BASE_BLOCK_REWARD : result;
 }
 

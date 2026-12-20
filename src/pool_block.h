@@ -54,7 +54,8 @@ struct MinerShare;
 static constexpr uint64_t MAX_BLOCK_SIZE = 128 * 1024 - 5;
 
 // 0.6 XMR
-static constexpr uint64_t BASE_BLOCK_REWARD = 600000000000ULL;
+// CAMO: tail emission 0.3 CAMO per 1-minute block (FINAL_SUBSIDY_PER_MINUTE)
+static constexpr uint64_t BASE_BLOCK_REWARD = 300000000000ULL;
 
 // Because these values are stored in a 56 bit field
 static constexpr uint64_t MAX_OUTPUT_VALUE = (1ULL << 56) - 1;

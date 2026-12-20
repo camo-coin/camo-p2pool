@@ -35,9 +35,11 @@ namespace {
 
 // Allow only regular addresses (no integrated addresses, no subaddresses)
 // Values taken from cryptonote_config.h (CRYPTONOTE_PUBLIC_ADDRESS_BASE58_PREFIX)
-constexpr uint64_t valid_prefixes[] = { 18, 53, 24 };
+// CAMO: mainnet C... (69), testnet (112), stagenet Q... (140)
+constexpr uint64_t valid_prefixes[] = { 69, 112, 140 };
 
-constexpr uint64_t valid_prefixes_subaddress[] = { 42, 63, 36 };
+// CAMO subaddresses: mainnet 70, testnet 114, stagenet 142
+constexpr uint64_t valid_prefixes_subaddress[] = { 70, 114, 142 };
 
 constexpr std::array<int, 9> block_sizes{ 0, 2, 3, 5, 6, 7, 9, 10, 11 };
 constexpr int num_full_blocks = p2pool::Wallet::ADDRESS_LENGTH / block_sizes.back();

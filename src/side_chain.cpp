@@ -114,7 +114,9 @@ SideChain::SideChain(p2pool* pool, NetworkType type, const char* pool_name)
 	// cppcheck-suppress uninitvar
 	log::Stream s(buf);
 
-	s << s_networkType     << '\0'
+	// CAMO: own consensus ID, so a CAMO sidechain can never mix with Monero's
+	s << "camo"           << '\0'
+	  << s_networkType     << '\0'
 	  << m_poolName        << '\0'
 	  << m_poolPassword    << '\0'
 	  << m_targetBlockTime << '\0'

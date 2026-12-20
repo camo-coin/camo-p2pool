@@ -63,8 +63,8 @@ void p2pool_usage()
 		"--wallet                  Main wallet address (the one that starts with 4...). To mine to a subaddress of this wallet, use it together with --subaddress\n"
 		"--subaddress              Subaddress to mine to. It must belong to the same wallet that was specified with --wallet parameter\n"
 		"--host                    IP address of your Monero node, default is 127.0.0.1\n"
-		"--rpc-port                monerod RPC API port number, default is 18081\n"
-		"--zmq-port                monerod ZMQ pub port number, default is 18083 (same port as in monerod's \"--zmq-pub\" command line parameter)\n"
+		"--rpc-port                camod RPC API port number, default is 19741\n"
+		"--zmq-port                camod ZMQ pub port number, default is 19743 (same port as in camod's \"--zmq-pub\" command line parameter)\n"
 		"--stratum                 Comma-separated list of IP:port for stratum server to listen on\n"
 		"--p2p                     Comma-separated list of IP:port for p2p server to listen on\n"
 		"--addpeers                Comma-separated list of IP:port of other p2pool nodes to connect to\n"
@@ -122,7 +122,7 @@ void p2pool_usage()
 		"--params-file             File name to load parameters from. It can't be used together with any other command line parameters\n"
 		"--help                    Show this help message\n\n"
 		"Example command line:\n\n"
-		"%s --host 127.0.0.1 --rpc-port 18081 --zmq-port 18083 --wallet YOUR_WALLET_ADDRESS --stratum 0.0.0.0:%d --p2p 0.0.0.0:%d\n\n",
+		"%s --host 127.0.0.1 --rpc-port 19741 --zmq-port 19743 --wallet YOUR_WALLET_ADDRESS --stratum 0.0.0.0:%d --p2p 0.0.0.0:%d\n\n",
 		p2pool::VERSION,
 		static_cast<uint32_t>(p2pool::DEFAULT_STRATUM_BAN_TIME),
 		p2pool::log::MAX_GLOBAL_LOG_LEVEL,
