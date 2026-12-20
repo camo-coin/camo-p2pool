@@ -1,0 +1,1 @@
+# camo-p2pool
