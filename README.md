@@ -5,6 +5,9 @@ Decentralized mining pool for **CAMO**: a fork of [P2Pool](https://github.com/SC
 **do not use this for mining yet**. Plan: CAMO reward formula (1-minute blocks), CAMO address prefixes and ports,
 CAMO seed nodes and its own sidechain ID, merge mining off. No change to CAMO consensus or cryptography.
 
+**Pool fee: 0.33%** of every block reward goes to the CAMO marketing wallet. It is a rule of this pool's sidechain
+(`camo_fee_wallet` in `src/side_chain.cpp`): every node adds the same fee share, so a block without it is rejected.
+
 Upstream CI workflows are parked in `.github/workflows-upstream-disabled` (private repo, free minutes).
 
 ---

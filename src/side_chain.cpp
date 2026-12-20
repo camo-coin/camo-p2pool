@@ -352,6 +352,32 @@ P2PServer* SideChain::p2pServer() const
 	return m_pool ? m_pool->p2p_server() : nullptr;
 }
 
+// CAMO pool fee: a fixed 0.33% of every block reward goes to the CAMO marketing wallet (contrib/camo/ALLOCATION.md in
+// the CAMO repository). It is part of this sidechain's rules: every node adds the same fee share in get_shares(), so a
+// block that leaves it out (or changes it) gets a different coinbase and is rejected by all other nodes.
+// The fee is added as one extra PPLNS share whose weight is CAMO_FEE_BASIS_POINTS / (10000 - CAMO_FEE_BASIS_POINTS) of
+// the miners' total weight, so it receives CAMO_FEE_BASIS_POINTS / 10000 of the reward (minus integer rounding).
+static constexpr uint64_t CAMO_FEE_BASIS_POINTS = 33; // 0.33%
+
+// Test networks use throwaway wallets whose keys are public, so anyone can check that the fee arrives:
+// stagenet spend key 046ce375fb198e10461bee9a1590394eec5edb438bcf3a0f4ce7481cc9c8fe01, view key 22586df4fe85e1a3ef38af262fc0cb609b42c7428a9107a13baafe164ea16d07
+// testnet  spend key 4061c8ccfadf85ada1632329b7dac8969b269e8899486c2a16d69e5ba819050e, view key 6f73022c94ae03ffe1a5aacefb17ed5e9fbbf64b62e480ca6caaccdf93384004
+static const Wallet* camo_fee_wallet(NetworkType type)
+{
+	static const Wallet mainnet("Cfbe7EfJzZW4H6Li6bvsmfTvjdQE5gsGvTf1PhS9MvnnEHpQUwgxVvFJd79u6KsgibPht4u2PRyj2fU7awZCoaPc6FaAtK4");
+	static const Wallet stagenet("QREPDcYgjqWNLr49JJF5A9KwBd1AqAndR7Gkxv4d9Nvnin7sNrppixQTc8nvU6HwJx4STWrgSZohuDpzcuLxFEGH2Q7SLc8bp");
+	static const Wallet testnet("KrgpnQnoPtHLRe4GVqFD6s3qxud6UonrBKpcvKABQkuKgBV4M2pvPwqRb8MXSEKadaj1RJ8pUnX7wSDhtCXHnkHHViMYDSp");
+
+	const Wallet* w;
+	switch (type) {
+	case NetworkType::Mainnet:  w = &mainnet;  break;
+	case NetworkType::Stagenet: w = &stagenet; break;
+	case NetworkType::Testnet:  w = &testnet;  break;
+	default: return nullptr;
+	}
+	return (w->valid() && (w->get_type() == type)) ? w : nullptr;
+}
+
 bool SideChain::get_shares(const PoolBlock* tip, std::vector<MinerShare>& shares, uint64_t* bottom_height, bool quiet) const
 {
 	if (tip->m_txkeySecSeed.empty()) {
@@ -465,6 +491,28 @@ bool SideChain::get_shares(const PoolBlock* tip, std::vector<MinerShare>& shares
 
 	if (bottom_height) {
 		*bottom_height = cur->m_sidechainHeight;
+	}
+
+	// CAMO pool fee (see camo_fee_wallet above)
+	{
+		const Wallet* fee_wallet = camo_fee_wallet(s_networkType);
+		if (!fee_wallet) {
+			LOGERR(1, "get_shares: CAMO fee wallet is invalid for this network, fix the code!");
+			return false;
+		}
+
+		difficulty_type miners_weight;
+		for (const MinerShare& s : shares_set) {
+			miners_weight += s.m_weight;
+		}
+
+		const difficulty_type fee_weight = miners_weight * CAMO_FEE_BASIS_POINTS / (10000 - CAMO_FEE_BASIS_POINTS);
+		if (fee_weight.lo || fee_weight.hi) {
+			auto result = shares_set.emplace(fee_weight, fee_wallet);
+			if (!result.second) {
+				result.first->m_weight += fee_weight;
+			}
+		}
 	}
 
 	shares.assign(shares_set.begin(), shares_set.end());
