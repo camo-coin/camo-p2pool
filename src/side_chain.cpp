@@ -56,9 +56,10 @@ static_assert(1 <= UNCLE_BLOCK_DEPTH && UNCLE_BLOCK_DEPTH <= 10, "Invalid UNCLE_
 
 namespace p2pool {
 
-static constexpr uint8_t default_consensus_id[HASH_SIZE] = { 34,175,126,231,181,11,104,146,227,153,218,107,44,108,68,39,178,81,4,212,169,4,142,0,177,110,157,240,68,7,249,24 };
-static constexpr uint8_t mini_consensus_id[HASH_SIZE] = { 57,130,201,26,149,174,199,250,66,80,189,18,108,216,194,220,136,23,63,24,64,113,221,44,219,86,39,163,53,24,126,196 };
-static constexpr uint8_t nano_consensus_id[HASH_SIZE] = { 171,248,206,148,210,226,114,99,250,145,221,96,13,216,23,63,104,53,129,168,244,80,141,138,157,250,50,54,37,189,5,89 };
+// CAMO's IDs, as calculated in the constructor below from the matching *_config strings
+static constexpr uint8_t default_consensus_id[HASH_SIZE] = { 88,192,217,145,248,6,140,142,60,21,87,253,1,48,73,25,160,237,64,96,201,196,60,173,121,180,131,37,2,206,253,93 };
+static constexpr uint8_t mini_consensus_id[HASH_SIZE] = { 51,57,225,87,150,53,164,83,248,30,126,120,134,152,211,126,139,165,194,36,2,43,129,113,146,89,114,116,86,49,11,130 };
+static constexpr uint8_t nano_consensus_id[HASH_SIZE] = { 180,109,65,58,95,244,237,215,9,110,116,182,12,5,154,182,218,50,87,106,216,18,119,85,6,195,138,209,8,68,184,253 };
 
 NetworkType SideChain::s_networkType = NetworkType::Invalid;
 
@@ -124,9 +125,9 @@ SideChain::SideChain(p2pool* pool, NetworkType type, const char* pool_name)
 	  << m_chainWindowSize << '\0'
 	  << m_unclePenalty    << '\0';
 
-	constexpr char default_config[] = "mainnet\0" "default\0" "\0" "10\0" "100000\0" "2160\0" "20\0";
-	constexpr char mini_config[] = "mainnet\0" "mini\0" "\0" "10\0" "100000\0" "2160\0" "20\0";
-	constexpr char nano_config[] = "mainnet\0" "nano\0" "\0" "30\0" "100000\0" "2160\0" "10\0";
+	constexpr char default_config[] = "camo\0" "mainnet\0" "default\0" "\0" "10\0" "100000\0" "2160\0" "20\0";
+	constexpr char mini_config[] = "camo\0" "mainnet\0" "mini\0" "\0" "10\0" "100000\0" "2160\0" "20\0";
+	constexpr char nano_config[] = "camo\0" "mainnet\0" "nano\0" "\0" "30\0" "100000\0" "2160\0" "10\0";
 
 	// Hardcoded default consensus ID
 	if ((s.m_pos == sizeof(default_config) - 1) && (memcmp(buf, default_config, sizeof(default_config) - 1) == 0)) {
@@ -364,17 +365,25 @@ static constexpr uint64_t CAMO_FEE_BASIS_POINTS = 33; // 0.33%
 // testnet  spend key 4061c8ccfadf85ada1632329b7dac8969b269e8899486c2a16d69e5ba819050e, view key 6f73022c94ae03ffe1a5aacefb17ed5e9fbbf64b62e480ca6caaccdf93384004
 static const Wallet* camo_fee_wallet(NetworkType type)
 {
-	static const Wallet mainnet("Cfbe7EfJzZW4H6Li6bvsmfTvjdQE5gsGvTf1PhS9MvnnEHpQUwgxVvFJd79u6KsgibPht4u2PRyj2fU7awZCoaPc6FaAtK4");
-	// Stagenet addresses are 97 characters long (2-byte prefix), which P2Pool's Wallet class can't read: this one never
-	// validates, so P2Pool doesn't run on CAMO's stagenet. Test on a private testnet instead.
-	static const Wallet stagenet("QREPDcYgjqWNLr49JJF5A9KwBd1AqAndR7Gkxv4d9Nvnin7sNrppixQTc8nvU6HwJx4STWrgSZohuDpzcuLxFEGH2Q7SLc8bp");
-	static const Wallet testnet("KrgpnQnoPtHLRe4GVqFD6s3qxud6UonrBKpcvKABQkuKgBV4M2pvPwqRb8MXSEKadaj1RJ8pUnX7wSDhtCXHnkHHViMYDSp");
-
 	const Wallet* w;
 	switch (type) {
-	case NetworkType::Mainnet:  w = &mainnet;  break;
-	case NetworkType::Stagenet: w = &stagenet; break;
-	case NetworkType::Testnet:  w = &testnet;  break;
+	case NetworkType::Mainnet: {
+		static const Wallet mainnet("Cfbe7EfJzZW4H6Li6bvsmfTvjdQE5gsGvTf1PhS9MvnnEHpQUwgxVvFJd79u6KsgibPht4u2PRyj2fU7awZCoaPc6FaAtK4");
+		w = &mainnet;
+		break;
+	}
+	case NetworkType::Stagenet: {
+		// Stagenet addresses are 97 characters long (2-byte prefix), which P2Pool's Wallet class can't read: this one never
+		// validates, so P2Pool doesn't run on CAMO's stagenet. Test on a private testnet instead.
+		static const Wallet stagenet("QREPDcYgjqWNLr49JJF5A9KwBd1AqAndR7Gkxv4d9Nvnin7sNrppixQTc8nvU6HwJx4STWrgSZohuDpzcuLxFEGH2Q7SLc8bp");
+		w = &stagenet;
+		break;
+	}
+	case NetworkType::Testnet: {
+		static const Wallet testnet("KrgpnQnoPtHLRe4GVqFD6s3qxud6UonrBKpcvKABQkuKgBV4M2pvPwqRb8MXSEKadaj1RJ8pUnX7wSDhtCXHnkHHViMYDSp");
+		w = &testnet;
+		break;
+	}
 	default: return nullptr;
 	}
 	return (w->valid() && (w->get_type() == type)) ? w : nullptr;

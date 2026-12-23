@@ -44,9 +44,9 @@ Plan for about 3 GB of free memory for P2Pool and the node (2 GB less with `--li
 2. Get P2Pool from this repository's [releases](https://github.com/camo-coin/camo-p2pool/releases), or [build it](#build).
 3. Start P2Pool with your own address (it starts with `C`):
    ```
-   ./p2pool --host 127.0.0.1 --wallet YOUR_CAMO_ADDRESS --addpeers 3.134.132.214:39740
+   ./p2pool --host 127.0.0.1 --wallet YOUR_CAMO_ADDRESS
    ```
-   `--addpeers` is CAMO's helper node, where P2Pool finds the other miners. Without it you may mine alone.
+   It finds the other miners by itself. With the first release (v4.18.1-camo1), add `--addpeers 3.134.132.214:39740`.
    Add `--light-mode` to save 2 GB of memory.
 4. Start XMRig:
    ```

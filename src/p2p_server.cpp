@@ -45,9 +45,23 @@ LOG_CATEGORY(P2PServer)
 static constexpr char saved_peer_list_file_name[] = "p2pool_peers.txt";
 static constexpr char saved_onion_peer_list_file_name[] = "p2pool_onion_peers.txt";
 static constexpr char saved_i2p_peer_list_file_name[] = "p2pool_i2p_peers.txt";
-static const char* seed_nodes[] = { "34.171.218.2", "3.134.132.214", "" }; // CAMO seed 1 + seed 2
-static const char* seed_nodes_mini[] = { "34.171.218.2", "3.134.132.214", "" };
-static const char* seed_nodes_nano[] = { "34.171.218.2", "3.134.132.214", ""};
+// CAMO's helper node, "IP:port" or a host name (then the default port is used). It doesn't run on the default port, and
+// nothing answers on that port there. TCPServer allows one pending connection per IP, so never try another port on this
+// IP: the attempt hangs and blocks the real connection.
+static const char* seed_nodes[] = { "3.134.132.214:39740", "" };
+static const char* seed_nodes_mini[] = { "" };
+static const char* seed_nodes_nano[] = { "" };
+
+static bool is_seed_node_ip(const char* ip)
+{
+	const size_t n = strlen(ip);
+	for (size_t i = 0; seed_nodes[i][0]; ++i) {
+		if ((strncmp(seed_nodes[i], ip, n) == 0) && ((seed_nodes[i][n] == ':') || (seed_nodes[i][n] == '\0'))) {
+			return true;
+		}
+	}
+	return false;
+}
 
 static constexpr int DEFAULT_BACKLOG = 16;
 static constexpr uint64_t DEFAULT_BAN_TIME = 600;
@@ -732,10 +746,25 @@ void P2PServer::load_peer_list()
 	std::string saved_list;
 
 	// Load peers from seed nodes if we're on the default or mini sidechain
-	auto load_from_seed_nodes = [&saved_list](const char** nodes, int p2p_port) {
+	const bool use_dns = m_pool->params().m_dns;
+
+	auto load_from_seed_nodes = [&saved_list, use_dns](const char** nodes, int p2p_port) {
 		for (size_t i = 0; nodes[i][0]; ++i) {
 			const char* cur_node = nodes[i];
 			LOGINFO(4, "loading peers from " << cur_node);
+
+			// "IP:port" doesn't need DNS
+			if (strchr(cur_node, ':')) {
+				if (!saved_list.empty()) {
+					saved_list += ',';
+				}
+				saved_list += cur_node;
+				continue;
+			}
+
+			if (!use_dns) {
+				continue;
+			}
 
 			// Prefer DNS TXT records
 			const bool has_txt = get_dns_txt_records(cur_node, [&saved_list, cur_node](const char* s, size_t n) {
@@ -803,7 +832,7 @@ void P2PServer::load_peer_list()
 
 	SideChain& s = m_pool->side_chain();
 
-	if (m_pool->params().m_dns) {
+	if (SideChain::network_type() == NetworkType::Mainnet) {
 		if (s.is_default()) {
 			load_from_seed_nodes(seed_nodes, DEFAULT_P2P_PORT);
 		}
@@ -972,6 +1001,11 @@ void P2PServer::load_monerod_peer_list()
 				const char* ip;
 				uint64_t last_seen;
 				if (!parseValue(v, "host", ip) || !parseValue(v, "last_seen", last_seen)) {
+					continue;
+				}
+
+				// The seed's CAMO node is in every camod's peer list, but P2Pool uses a different port there
+				if (is_seed_node_ip(ip)) {
 					continue;
 				}
 
