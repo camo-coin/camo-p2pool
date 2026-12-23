@@ -1,9 +1,15 @@
 # Builds the P2Pool binaries for a release. Started by hand (Actions > release > Run workflow), never on a push.
-# It only makes files to download here: checking, signing SHA256SUMS and publishing the release are done by a person.
+# With a tag name it also puts the files and SHA256SUMS into a DRAFT release, which only maintainers can see: checking,
+# signing SHA256SUMS and publishing are done by a person.
 name: release
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag for a draft release, for example v4.18.1-camo1 (empty: only build)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -76,3 +82,25 @@ jobs:
         cmake -S tests -B tests/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
         make -C tests/build -j4 p2pool_tests
     - run: cd tests/build && ./p2pool_tests
+
+  draft:
+    if: inputs.tag != ''
+    needs: [linux, windows, windows-test, macos, tests]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+    - uses: actions/download-artifact@v7
+      with: {path: files, merge-multiple: true}
+    - run: |
+        [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-camo[0-9]+$ ]] || { echo "bad tag name"; exit 1; }
+        cd files
+        [ "$(ls | wc -l)" = 4 ] || { ls; echo "expected 4 files"; exit 1; }
+        for f in *; do case "$f" in *.tar.gz) n="${f%.tar.gz}-$TAG.tar.gz";; *.zip) n="${f%.zip}-$TAG.zip";; esac; mv "$f" "$n"; done
+        sha256sum * > SHA256SUMS; cat SHA256SUMS
+        gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "CAMO P2Pool $TAG" --notes "Draft: not signed yet." *
