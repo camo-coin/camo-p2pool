@@ -1,0 +1,78 @@
+# Builds the P2Pool binaries for a release. Started by hand (Actions > release > Run workflow), never on a push.
+# It only makes files to download here: checking, signing SHA256SUMS and publishing the release are done by a person.
+name: release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    container: alpine:3.22
+    timeout-minutes: 90
+    steps:
+    - run: apk add bash git cmake gcc g++ make linux-headers tar
+    - uses: actions/checkout@v6
+      with: {submodules: recursive}
+    - run: git config --global --add safe.directory '*'
+    - run: bash scripts/build-release.sh linux-x64
+    - run: build/p2pool --test
+    - run: |
+        D=camo-p2pool-linux-x64; mkdir $D; cp build/p2pool LICENSE README.md $D; tar czf $D.tar.gz $D
+    - uses: actions/upload-artifact@v7
+      with: {name: linux-x64, path: camo-p2pool-linux-x64.tar.gz, if-no-files-found: error}
+
+  windows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+    - uses: actions/checkout@v6
+      with: {submodules: recursive}
+    - run: sudo apt-get update && sudo apt-get install -y g++-mingw-w64-x86-64-posix cmake zip
+    - run: bash scripts/build-release.sh windows-x64
+    - run: |
+        D=camo-p2pool-windows-x64; mkdir $D; cp build/p2pool.exe LICENSE README.md $D; zip -r $D.zip $D
+    - uses: actions/upload-artifact@v7
+      with: {name: windows-x64, path: camo-p2pool-windows-x64.zip, if-no-files-found: error}
+
+  windows-test:
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+    - uses: actions/download-artifact@v7
+      with: {name: windows-x64}
+    - run: Expand-Archive camo-p2pool-windows-x64.zip . ; .\camo-p2pool-windows-x64\p2pool.exe --test
+
+  macos:
+    strategy:
+      matrix:
+        include:
+        - {os: macos-15, target: macos-arm64}
+        - {os: macos-15-intel, target: macos-x64}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+    - uses: actions/checkout@v6
+      with: {submodules: recursive}
+    - run: bash scripts/build-release.sh ${{ matrix.target }}
+    - run: build/p2pool --test
+    - run: |
+        D=camo-p2pool-${{ matrix.target }}; mkdir $D; cp build/p2pool LICENSE README.md $D; tar czf $D.tar.gz $D
+    - uses: actions/upload-artifact@v7
+      with: {name: "${{ matrix.target }}", path: "camo-p2pool-${{ matrix.target }}.tar.gz", if-no-files-found: error}
+
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@v6
+      with: {submodules: recursive}
+    - run: sudo apt-get update && sudo apt-get install -y build-essential cmake libuv1-dev libzmq3-dev libsodium-dev libpgm-dev libnorm-dev libgss-dev libcurl4-openssl-dev libidn2-0-dev
+    - run: |
+        cmake -S tests -B tests/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+        make -C tests/build -j4 p2pool_tests
+    - run: cd tests/build && ./p2pool_tests

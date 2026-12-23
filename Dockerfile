@@ -44,8 +44,9 @@ RUN mkdir -p /home/p2pool/.p2pool && \
 USER p2pool
 
 EXPOSE 3333
-EXPOSE 37889
-EXPOSE 37888
+EXPOSE 19750
+EXPOSE 19751
+EXPOSE 19752
 
 VOLUME /home/p2pool/.p2pool
 
