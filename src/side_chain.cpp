@@ -365,6 +365,8 @@ static constexpr uint64_t CAMO_FEE_BASIS_POINTS = 33; // 0.33%
 static const Wallet* camo_fee_wallet(NetworkType type)
 {
 	static const Wallet mainnet("Cfbe7EfJzZW4H6Li6bvsmfTvjdQE5gsGvTf1PhS9MvnnEHpQUwgxVvFJd79u6KsgibPht4u2PRyj2fU7awZCoaPc6FaAtK4");
+	// Stagenet addresses are 97 characters long (2-byte prefix), which P2Pool's Wallet class can't read: this one never
+	// validates, so P2Pool doesn't run on CAMO's stagenet. Test on a private testnet instead.
 	static const Wallet stagenet("QREPDcYgjqWNLr49JJF5A9KwBd1AqAndR7Gkxv4d9Nvnin7sNrppixQTc8nvU6HwJx4STWrgSZohuDpzcuLxFEGH2Q7SLc8bp");
 	static const Wallet testnet("KrgpnQnoPtHLRe4GVqFD6s3qxud6UonrBKpcvKABQkuKgBV4M2pvPwqRb8MXSEKadaj1RJ8pUnX7wSDhtCXHnkHHViMYDSp");
 
@@ -406,7 +408,7 @@ bool SideChain::get_shares(const PoolBlock* tip, std::vector<MinerShare>& shares
 
 		LOGINFO(6, "get_shares: parent = " << tip->m_parent
 			<< ", height = " << tip->m_sidechainHeight
-			<< ", Monero height = " << tip->m_txinGenHeight
+			<< ", CAMO height = " << tip->m_txinGenHeight
 			<< ", seed height = " << h
 			<< ", mainchain_diff = " << mainchain_diff
 		);
@@ -661,7 +663,7 @@ bool SideChain::add_external_block(PoolBlock& block, std::vector<hash>& missing_
 	// Check if it has the correct parent and difficulty to go right to monerod for checking
 	MinerData miner_data = m_pool->miner_data();
 	if ((block.m_prevId == miner_data.prev_id) && miner_data.difficulty.check_pow(block.m_powHash)) {
-		LOGINFO(0, log::LightGreen() << "add_external_block: block " << block.m_sidechainId << " has enough PoW for Monero network, submitting it");
+		LOGINFO(0, log::LightGreen() << "add_external_block: block " << block.m_sidechainId << " has enough PoW for the CAMO network, submitting it");
 		m_pool->submit_block_async(block.serialize_mainchain_data());
 	}
 	else {
@@ -670,7 +672,7 @@ bool SideChain::add_external_block(PoolBlock& block, std::vector<hash>& missing_
 			LOGWARN(3, "add_external_block: couldn't get mainchain difficulty for height = " << block.m_txinGenHeight);
 		}
 		else if (diff.check_pow(block.m_powHash)) {
-			LOGINFO(0, log::LightGreen() << "add_external_block: block " << block.m_sidechainId << " has enough PoW for Monero height " << block.m_txinGenHeight << ", submitting it");
+			LOGINFO(0, log::LightGreen() << "add_external_block: block " << block.m_sidechainId << " has enough PoW for CAMO height " << block.m_txinGenHeight << ", submitting it");
 			m_pool->submit_block_async(block.serialize_mainchain_data());
 		}
 	}
@@ -1170,7 +1172,7 @@ void SideChain::print_status(bool obtain_sidechain_lock) const
 #endif
 
 	LOGINFO(0, "status" <<
-		"\nMonero node               = " << m_pool->current_host().m_displayName << fingerprint <<
+		"\nCAMO node                 = " << m_pool->current_host().m_displayName << fingerprint <<
 		"\nMain chain height         = " << m_pool->block_template().get_height() <<
 		"\nMain chain hashrate       = " << log::Hashrate(network_hashrate) <<
 		"\nSide chain ID             = " << (is_default() ? "default" : (is_mini() ? "mini" : (is_nano() ? "nano" : m_consensusIdDisplayStr.c_str()))) <<
@@ -2262,7 +2264,7 @@ bool SideChain::is_longer_chain(const PoolBlock* const block, const PoolBlock* c
 
 	// Candidate chain must have been mined on top of at least half as many known Monero blocks, compared to the current chain
 	if ((candidate_chain_monero_blocks.size() * 2 < current_chain_monero_blocks.size()) || (candidate_mainchain_height < candidate_mainchain_min_height)) {
-		LOGWARN(3, "received a longer alternative chain but it wasn't mined on current Monero blockchain: only " << candidate_chain_monero_blocks.size() << '/' << current_chain_monero_blocks.size() << " blocks found");
+		LOGWARN(3, "received a longer alternative chain but it wasn't mined on the current CAMO blockchain: only " << candidate_chain_monero_blocks.size() << '/' << current_chain_monero_blocks.size() << " blocks found");
 		return false;
 	}
 
@@ -2308,7 +2310,7 @@ bool SideChain::is_longer_chain(const PoolBlock* const block, const PoolBlock* c
 	// Candidate's timestamps span must be between 2/3 and 4/3 of Monero's timestamps span
 	if ((candidate_span > std::numeric_limits<uint64_t>::max() / 3) || // overflow check
 		(candidate_span * 3 < candidate_monero_span * 2) || (candidate_span * 3 > candidate_monero_span * 4)) {
-		LOGWARN(3, "received a longer alternative chain but it was mined with fake timestamps: span " << candidate_span << " vs Monero span " << candidate_monero_span);
+		LOGWARN(3, "received a longer alternative chain but it was mined with fake timestamps: span " << candidate_span << " vs CAMO span " << candidate_monero_span);
 		return false;
 	}
 

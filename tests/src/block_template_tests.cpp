@@ -23,9 +23,12 @@
 #include "wallet.h"
 #include "keccak.h"
 #include "params.h"
+#include "merkle.h"
 #include "gtest/gtest.h"
 
 namespace p2pool {
+
+// CAMO: same tests as upstream with CAMO addresses, reward (tail 0.3) and consensus ID, so the hashes and sizes differ
 
 static hash H(const char* s)
 {
@@ -56,14 +59,14 @@ TEST(block_template, update)
 	Mempool mempool;
 	Params params;
 
-	params.m_miningWallet = Wallet("44MnN1f3Eto8DZYUWuE5XZNUtE3vcRzt2j6PzqWpPau34e6Cf4fAxt6X2MBmrm6F9YMEiMNjN6W4Shn4pLcfNAja621jwyg");
+	params.m_miningWallet = Wallet("Cb865BRCFYB8DZYUWuE5XZNUtE3vcRzt2j6PzqWpPau34e6Cf4fAxt6X2MBmrm6F9YMEiMNjN6W4Shn4pLcfNAja5zVEXvk");
 
 	// Test 1: empty template
 	tpl.update(data, mempool, params);
-	ASSERT_EQ(tpl.get_reward(), 600000000000ULL);
+	ASSERT_EQ(tpl.get_reward(), 300000000000ULL);
 
 	const PoolBlock* b = tpl.pool_block_template();
-	ASSERT_EQ(b->m_sidechainId, H("2c90c1926a75c81afd49bf4a4b63e9de7b4c153866411c47e7af864b547c23ec"));
+	ASSERT_EQ(b->m_sidechainId, H("3b77edab9f3adbd3cd3bc9426173c9b5693bfb056746aeb4512eaf6826e7769a"));
 
 	std::vector<uint8_t> blobs;
 	uint64_t height;
@@ -82,7 +85,7 @@ TEST(block_template, update)
 
 	hash blobs_hash;
 	keccak(blobs.data(), static_cast<int>(blobs.size()), blobs_hash.h);
-	ASSERT_EQ(blobs_hash, H("da11e1ee86779a559df63a55e0b238ce5a67b977e0f68a0b347a39d37096a4bc"));
+	ASSERT_EQ(blobs_hash, H("09972fade1eaeb46a094e2dc6194e64e1d5408c203c34fcaa1fc96c4241add26"));
 
 	// Test 2: mempool with high fee and low fee transactions, it must choose high fee transactions
 	for (uint64_t i = 0; i < 513; ++i) {
@@ -115,10 +118,10 @@ TEST(block_template, update)
 	ASSERT_EQ(mempool.size(), 512);
 
 	tpl.update(data, mempool, params);
-	ASSERT_EQ(tpl.get_reward(), 612054770773ULL);
+	ASSERT_EQ(tpl.get_reward(), 312113227036ULL);
 
-	ASSERT_EQ(b->m_sidechainId, H("c9df4853003ab436416b9fc9a5a072d16b4dede849e697a8be2ebb9c88c8ec72"));
-	ASSERT_EQ(b->m_transactions.size(), 203);
+	ASSERT_EQ(b->m_sidechainId, H("bc5883a1990e93a7a99a27327433eebd72aced57adca2a10c3c656f082892c27"));
+	ASSERT_EQ(b->m_transactions.size(), 205);
 
 	for (size_t i = 1; i < b->m_transactions.size(); ++i) {
 		ASSERT_GE(static_cast<hash>(b->m_transactions[i]).u64()[0], 256);
@@ -134,7 +137,7 @@ TEST(block_template, update)
 	ASSERT_EQ(template_id, 2U);
 
 	keccak(blobs.data(), static_cast<int>(blobs.size()), blobs_hash.h);
-	ASSERT_EQ(blobs_hash, H("20aa6a98ca92bc4564bcdc367c078425d4b44b156c2bc7bb703ef055e4fd2c1b"));
+	ASSERT_EQ(blobs_hash, H("e5bb8ff45a7c570c0d8580e2c74caef83e165929f1ce6a647f47545d6f00eed1"));
 
 	// Test 3: small but not empty mempool, and aux chains
 
@@ -155,10 +158,16 @@ TEST(block_template, update)
 
 	data.aux_chains.emplace_back(H("01f0cf665bd4cd31cbb2b2470236389c483522b350335e10a4a5dca34cb85990"), H("d9de1cfba7cdbd47f12f77addcb39b24c1ae7a16c35372bf28d6aee5d7579ee6"), difficulty_type(1000000));
 
-	tpl.update(data, mempool, params);
-	ASSERT_EQ(tpl.get_reward(), 600300000000ULL);
+	// The nonce that gives both chains their own slot depends on the consensus ID
+	{
+		const std::vector<hash> aux_id = { data.aux_chains[0].unique_id, sidechain.consensus_hash() };
+		ASSERT_TRUE(find_aux_nonce(aux_id, data.aux_nonce));
+	}
 
-	ASSERT_EQ(b->m_sidechainId, H("9317e0557a0ba99eac25bb5f4c43b7bbc0b0176d0c777adfac6486bfc46072e5"));
+	tpl.update(data, mempool, params);
+	ASSERT_EQ(tpl.get_reward(), 300300000000ULL);
+
+	ASSERT_EQ(b->m_sidechainId, H("9b204dd088e7fb0651f883b8307566a907762aefc96d2ad13e2718c60cdd796a"));
 	ASSERT_EQ(b->m_transactions.size(), 11);
 
 	tpl.get_hashing_blobs(0, 1000, blobs, height, diff, aux_diff, sidechain_diff, seed_hash, nonce_offset, template_id);
@@ -171,7 +180,7 @@ TEST(block_template, update)
 	ASSERT_EQ(template_id, 3U);
 
 	keccak(blobs.data(), static_cast<int>(blobs.size()), blobs_hash.h);
-	ASSERT_EQ(blobs_hash, H("af2b1d6547ba91fe9cf38a6cc0cf5a8a8de1badfbf62846287865e4db3e0bb58"));
+	ASSERT_EQ(blobs_hash, H("434ccc1b80bef3629183cd08d1413f3b1d399964b90f3fd0b127a2ede2dca227"));
 
 	// Test 4: mempool with a lot of transactions with various fees, all parts of transaction picking algorithm should be tested
 
@@ -193,10 +202,10 @@ TEST(block_template, update)
 	ASSERT_EQ(mempool.size(), 10000);
 
 	tpl.update(data, mempool, params);
-	ASSERT_EQ(tpl.get_reward(), 619742028747ULL);
+	ASSERT_EQ(tpl.get_reward(), 319863434166ULL);
 
-	ASSERT_EQ(b->m_sidechainId, H("69e7dd43dd99ac6be3f57ca333cc0d814189e83aee1773c99a341aca085c0d46"));
-	ASSERT_EQ(b->m_transactions.size(), 174);
+	ASSERT_EQ(b->m_sidechainId, H("94438dd8ed8ec80d6c67097b9089a47619a0b03d4ff66ac5aada87be77e384d0"));
+	ASSERT_EQ(b->m_transactions.size(), 176);
 
 	tpl.get_hashing_blobs(0, 1000, blobs, height, diff, aux_diff, sidechain_diff, seed_hash, nonce_offset, template_id);
 
@@ -208,7 +217,7 @@ TEST(block_template, update)
 	ASSERT_EQ(template_id, 4U);
 
 	keccak(blobs.data(), static_cast<int>(blobs.size()), blobs_hash.h);
-	ASSERT_EQ(blobs_hash, H("4f62562aa84400eb085f58447d8daa45257369f1ec046b2150212329c9e86ae4"));
+	ASSERT_EQ(blobs_hash, H("4a1d0b5faec3ace4f08ca28e8852a1f41065fb90bb3f184b803899d2e5cd7306"));
 	}
 	thread_pool_destroy();
 	destroy_crypto_cache();
@@ -225,7 +234,7 @@ TEST(block_template, submit_sidechain_block)
 	{
 	SideChain sidechain(nullptr, NetworkType::Mainnet, "unit_test");
 
-	ASSERT_EQ(sidechain.consensus_hash(), H("81d45b62c10afa4fdda7cebb02dd5ad82c43b577eb3fb0857824427c55fd8a8d"));
+	ASSERT_EQ(sidechain.consensus_hash(), H("7795f8b3370dd0eddeb19790258815f9270772da96e4a76da5950b8c8e539ebd"));
 
 	BlockTemplate tpl(&sidechain, nullptr);
 	tpl.rng().seed(123);
@@ -249,7 +258,7 @@ TEST(block_template, submit_sidechain_block)
 	Mempool mempool;
 	Params params;
 
-	params.m_miningWallet = Wallet("44MnN1f3Eto8DZYUWuE5XZNUtE3vcRzt2j6PzqWpPau34e6Cf4fAxt6X2MBmrm6F9YMEiMNjN6W4Shn4pLcfNAja621jwyg");
+	params.m_miningWallet = Wallet("Cb865BRCFYB8DZYUWuE5XZNUtE3vcRzt2j6PzqWpPau34e6Cf4fAxt6X2MBmrm6F9YMEiMNjN6W4Shn4pLcfNAja5zVEXvk");
 
 	std::mt19937_64 rng(101112);
 
@@ -274,7 +283,7 @@ TEST(block_template, submit_sidechain_block)
 	}
 
 	ASSERT_EQ(sidechain.difficulty(), 219467);
-	ASSERT_EQ(sidechain.blocksById().size(), 4493);
+	ASSERT_EQ(sidechain.blocksById().size(), 4487);
 	ASSERT_TRUE(sidechain.precalcFinished());
 
 	const PoolBlock* tip = sidechain.chainTip();
@@ -286,7 +295,7 @@ TEST(block_template, submit_sidechain_block)
 	ASSERT_EQ(tip->m_txinGenHeight, data.height);
 	ASSERT_EQ(tip->m_sidechainHeight, sidechain.chain_window_size() * 3 - 1);
 
-	ASSERT_EQ(tip->m_sidechainId, H("12d57571a28d62d2b6dca3a647500d23ac22864138b22a133f237b459a0862da"));
+	ASSERT_EQ(tip->m_sidechainId, H("cc45f95eb5088ef7022d63e2ee1dfdd02725c90171d61ea33b20ede58abd43e9"));
 	}
 	thread_pool_destroy();
 	destroy_crypto_cache();
@@ -302,7 +311,7 @@ TEST(block_template, genesis_block_max_timestamp)
 	init_crypto_cache();
 	{
 	SideChain sidechain(nullptr, NetworkType::Mainnet, "unit_test");
-	ASSERT_EQ(sidechain.consensus_hash(), H("81d45b62c10afa4fdda7cebb02dd5ad82c43b577eb3fb0857824427c55fd8a8d"));
+	ASSERT_EQ(sidechain.consensus_hash(), H("7795f8b3370dd0eddeb19790258815f9270772da96e4a76da5950b8c8e539ebd"));
 
 	BlockTemplate tpl(&sidechain, nullptr);
 	tpl.rng().seed(0);
@@ -320,7 +329,7 @@ TEST(block_template, genesis_block_max_timestamp)
 	Mempool mempool;
 	Params params;
 
-	params.m_miningWallet = Wallet("44MnN1f3Eto8DZYUWuE5XZNUtE3vcRzt2j6PzqWpPau34e6Cf4fAxt6X2MBmrm6F9YMEiMNjN6W4Shn4pLcfNAja621jwyg");
+	params.m_miningWallet = Wallet("Cb865BRCFYB8DZYUWuE5XZNUtE3vcRzt2j6PzqWpPau34e6Cf4fAxt6X2MBmrm6F9YMEiMNjN6W4Shn4pLcfNAja5zVEXvk");
 
 	tpl.update(data, mempool, params);
 
@@ -337,7 +346,7 @@ TEST(block_template, genesis_block_max_timestamp)
 	ASSERT_EQ(tip->m_txinGenHeight, data.height);
 	ASSERT_EQ(tip->m_sidechainHeight, 0);
 
-	ASSERT_EQ(tip->m_sidechainId, H("cd83d28671cfdad7e86b07debc45737e4bec40e4555023634a9921d7687e504e"));
+	ASSERT_EQ(tip->m_sidechainId, H("f64fe98f8267e392a0ce61ae1e065919b8dea53fee90f8a3c2c74f5e544ca1e7"));
 	}
 	thread_pool_destroy();
 	destroy_crypto_cache();

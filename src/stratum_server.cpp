@@ -1607,7 +1607,7 @@ bool StratumServer::StratumClient::process_login(T& doc, uint32_t id)
 	}
 
 	if (supports_rx_2 < 0) {
-		LOGWARN(3, "client " << static_cast<char*>(m_addrString) << " doesn't support RandomX v2, it won't be able to mine after the Monero hardfork. Update it to the latest version.");
+		LOGWARN(3, "client " << static_cast<char*>(m_addrString) << " doesn't support RandomX v2, it won't be able to mine after the RandomX v2 hard fork. Update it to the latest version.");
 	}
 	else if (supports_rx_2 == 0) {
 		LOGWARN(3, "client " << static_cast<char*>(m_addrString) << ": RandomX v2 support status is unknown. Update it to the latest version.");

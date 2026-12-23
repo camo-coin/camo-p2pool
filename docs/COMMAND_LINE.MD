@@ -1,11 +1,11 @@
 ### P2Pool command line options
 
 ```
---wallet                  Main wallet address (the one that starts with 4...). To mine to a subaddress of this wallet, use it together with --subaddress
+--wallet                  Main wallet address (the one that starts with C...). To mine to a subaddress of this wallet, use it together with --subaddress
 --subaddress              Subaddress to mine to. It must belong to the same wallet that was specified with --wallet parameter
---host                    IP address of your Monero node, default is 127.0.0.1
---rpc-port                monerod RPC API port number, default is 18081
---zmq-port                monerod ZMQ pub port number, default is 18083 (same port as in monerod's "--zmq-pub" command line parameter)
+--host                    IP address of your CAMO node, default is 127.0.0.1
+--rpc-port                camod RPC API port number, default is 19741
+--zmq-port                camod ZMQ pub port number, default is 19743 (same port as in camod's "--zmq-pub" command line parameter)
 --stratum                 Comma-separated list of IP:port for stratum server to listen on
 --p2p                     Comma-separated list of IP:port for p2p server to listen on
 --addpeers                Comma-separated list of IP:port of other p2pool nodes to connect to
@@ -23,15 +23,15 @@
 --stratum-api             An alias for --local-api
 --no-cache                Disable p2pool.cache
 --no-color                Disable colors in console output
---no-randomx              Disable internal RandomX hasher: p2pool will use RPC calls to monerod to check PoW hashes
+--no-randomx              Disable internal RandomX hasher: p2pool will use RPC calls to camod to check PoW hashes
 --out-peers N             Maximum number of outgoing connections for p2p server (any value between 10 and 450)
 --in-peers N              Maximum number of incoming connections for p2p server (any value between 10 and 450)
 --in-peers-localhost N    Maximum number of incoming localhost connections for p2p server (any value between 10 and 450)
 --start-mining N          Start built-in miner using N threads (any value between 1 and 64)
---mini                    Connect to p2pool-mini sidechain. Note that it will also change default p2p port from 37889 to 37888. Cannot be used with --nano.
---nano                    Connect to p2pool-nano sidechain. Note that it will also change default p2p port from 37889 to 37890. Cannot be used with --mini.
+--mini                    Connect to p2pool-mini sidechain. Note that it will also change default p2p port from 19750 to 19751. Cannot be used with --nano.
+--nano                    Connect to p2pool-nano sidechain. Note that it will also change default p2p port from 19750 to 19752. Cannot be used with --mini.
 --no-autodiff             Disable automatic difficulty adjustment for miners connected to stratum (WARNING: incompatible with Nicehash and MRR)
---rpc-login               Specify username[:password] required for Monero RPC server
+--rpc-login               Specify username[:password] required for camod RPC server
 --socks5                  Specify IP:port of a SOCKS5 proxy to use for outgoing connections
 --socks5-proxy-type       The type of SOCKS5 proxy. Can be one of the following values: auto, plain, tor, i2p. Default is auto (auto-detect by the port number)
 --no-dns                  Disable DNS queries, use only IP addresses to connect to peers (seed node DNS will be unavailable too)
@@ -45,8 +45,8 @@
 --version                 Print p2pool's version and build details
 --tls-cert file           Load TLS certificate chain from "file" in the PEM format
 --tls-cert-key file       Load TLS certificate private key from "file" in the PEM format
---rpc-ssl                 Enable SSL on RPC connections to the Monero node
---rpc-ssl-fingerprint     base64-encoded fingerprint of the Monero node's certificate (optional, use it for certificate pinning)
+--rpc-ssl                 Enable SSL on RPC connections to the CAMO node
+--rpc-ssl-fingerprint     base64-encoded fingerprint of the CAMO node's certificate (optional, use it for certificate pinning)
 --stratum-proxy-protocol  Enable HAProxy PROXY protocol v2 for incoming Stratum connections (use with HAProxy send-proxy-v2)
 --p2p-proxy-protocol      Enable HAProxy PROXY protocol v2 for incoming P2P connections (use with HAProxy send-proxy-v2)
 --no-stratum-http         Disable HTTP on Stratum ports
@@ -60,7 +60,7 @@
 ### Example command line
 
 ```
-p2pool.exe --host 127.0.0.1 --rpc-port 18081 --zmq-port 18083 --wallet YOUR_WALLET_ADDRESS --stratum 0.0.0.0:3333 --p2p 0.0.0.0:37889
+p2pool.exe --host 127.0.0.1 --rpc-port 19741 --zmq-port 19743 --wallet YOUR_WALLET_ADDRESS --stratum 0.0.0.0:3333 --p2p 0.0.0.0:19750
 ```
 
 ### Example command line (params file)
@@ -89,36 +89,25 @@ p2pool.exe --host 127.0.0.1 --wallet WALLET_MAIN_ADDRESS --subaddress SUBADDRESS
 
 You can have multiple hosts in command line. If P2Pool detects that the host it's currently using is down or stuck, it will cycle through hosts until it finds a working one. It will not switch back as long as the current host it found is working.
 
-Each new host uses RPC and zmq-pub port numbers from the previous host (or default 18081/18083 if none were specified). Note that `--rpc-login`, `--rpc-ssl` and `--rpc-ssl-fingerprint` are not copied from the previous host, you must specify it for each host that has username/password or RPC-SSL enabled.
+Each new host uses RPC and zmq-pub port numbers from the previous host (or default 19741/19743 if none were specified). Note that `--rpc-login`, `--rpc-ssl` and `--rpc-ssl-fingerprint` are not copied from the previous host, you must specify it for each host that has username/password or RPC-SSL enabled.
 
-In the following example, you have local Monero host running on ports 18081/18083 (RPC/zmq-pub), and several backup hosts running on ports 18089/18084.
+In the following example, you have local CAMO host running on ports 19741/19743 (RPC/zmq-pub), and several backup hosts running on ports 18089/18084.
 
 
 ```
-p2pool.exe --host 127.0.0.1 --host node.monerodevs.org --rpc-port 18089 --zmq-port 18084 --host node2.monerodevs.org --host node.richfowler.net --wallet YOUR_WALLET_ADDRESS
+p2pool.exe --host 127.0.0.1 --host node.camodevs.org --rpc-port 18089 --zmq-port 18084 --host node2.camodevs.org --host node.richfowler.net --wallet YOUR_WALLET_ADDRESS
 ```
 
 ### Merge mining
 
-Merge mining is available in P2Pool since the fork that happened on October 12th, 2024. Version 4.0 or newer is required to use it.
-
-- Blockchains that will support [Merge mining RPC API](https://github.com/SChernykh/p2pool/blob/master/docs/MERGE_MINING.MD#proposed-rpc-api)
-  - [Townforge](https://townforge.net/) supports merge mining (but Townforge is still in testnet phase)
-  - [DarkFi](https://dark.fi/) supports it in their [testnet](https://dark.fi/book/testnet/merge-mining.html)
-  ```
-  ./p2pool --wallet YOUR_MONERO_WALLET_ADDRESS --merge-mine IP:port YOUR_WALLET_ADDRESS_ON_ANOTHER_BLOCKCHAIN
-  ```
-  or
-  ```
-  ./p2pool --wallet YOUR_MONERO_WALLET_ADDRESS --merge-mine https://IP:port YOUR_WALLET_ADDRESS_ON_ANOTHER_BLOCKCHAIN [BASE64_ENCODED_SPKI_FINGERPRINT]
-  ```
-  The fingerprint is optional - without it, TLS is still used but the certificate is not pinned. P2Pool prints the merged mining node's fingerprint when it connects to it, but this fingerprint value can only be trusted if you're 100% sure you're not being MiTM'ed.
+Upstream P2Pool can merge mine other chains (see [MERGE_MINING.MD](MERGE_MINING.MD)). This is untested with CAMO, and Tari support is
+left out of the build.
 
 ### Tari merge mining
 
 [Tari](https://www.tari.com/) uses their own gRPC API and requires a different command line:
 ```
-./p2pool --wallet YOUR_MONERO_WALLET_ADDRESS --merge-mine tari://TARI_NODE_IP:18102 TARI_WALLET_ADDRESS
+./p2pool --wallet YOUR_CAMO_WALLET_ADDRESS --merge-mine tari://TARI_NODE_IP:18102 TARI_WALLET_ADDRESS
 ```
 and on the Tari side
 ```
@@ -150,17 +139,17 @@ Note that you need to use certificate files and `--tls...` parameters to be able
 
 ### RPC-SSL
 
-Starting from v4.4, P2Pool supports RPC-SSL connections to Monero nodes. Add `--rpc-ssl` to P2Pool command line to enable it.
+Starting from v4.4, P2Pool supports RPC-SSL connections to CAMO nodes. Add `--rpc-ssl` to P2Pool command line to enable it.
 
-P2Pool supports certificate pinning on RPC-SSL connections via `--rpc-ssl-fingerprint MONERO_NODE_FINGERPRINT_BASE64` parameter. To get your node certificate's fingerprint, run
+P2Pool supports certificate pinning on RPC-SSL connections via `--rpc-ssl-fingerprint CAMO_NODE_FINGERPRINT_BASE64` parameter. To get your node certificate's fingerprint, run
 
 ```
 openssl x509 -in rpc_ssl.crt -pubkey -noout -inform pem | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | openssl enc -base64
 ```
 
-By default, `rpc_ssl.crt` can be found in Monero data directory: `/home/username/.bitmonero/rpc_ssl.crt` on Linux and `C:\ProgramData\bitmonero\rpc_ssl.crt` on Windows.
+By default, `rpc_ssl.crt` can be found in the CAMO data directory: `/home/username/.camo/rpc_ssl.crt` on Linux and `C:\ProgramData\camo\rpc_ssl.crt` on Windows.
 
-P2Pool prints the Monero node's fingerprint when it connects to it, but this fingerprint value can only be trusted if you're 100% sure you're not being MiTM'ed.
+P2Pool prints the CAMO node's fingerprint when it connects to it, but this fingerprint value can only be trusted if you're 100% sure you're not being MiTM'ed.
 
 ### Full validation
 

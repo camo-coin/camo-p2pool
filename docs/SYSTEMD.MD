@@ -8,8 +8,8 @@ You can execute console commands by running `echo "status" > /run/p2pool/p2pool.
 ```
 [Unit]
 Description=p2pool daemon
-After=network-online.target systemd-modules-load.service monerod.service
-Wants=network-online.target systemd-modules-load.service monerod.service
+After=network-online.target systemd-modules-load.service camod.service
+Wants=network-online.target systemd-modules-load.service camod.service
 Requires=p2pool.socket
 
 [Service]

@@ -10,8 +10,8 @@ droppeers|disconnect all currently connected peers
 peers|show all currently connected peers (p2p)
 workers|show all currently connected workers (stratum)
 bans|show all banned IPs
-hosts|show Monero hosts which were configured in the command line
-next_host|switch to the next Monero host configured in the command line
+hosts|show CAMO hosts which were configured in the command line
+next_host|switch to the next CAMO host configured in the command line
 outpeers **N**|set maximum number of outgoing connections (values above 50 are not recommended)
 inpeers **N**|set maximum number of incoming connections (values above 50 are not recommended)
 inpeers_localhost **N**|set maximum number of incoming localhost connections (values above 50 are not recommended)

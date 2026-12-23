@@ -2,7 +2,7 @@
 
 In order to use this RC script, it is required to create a `p2pool` user account on the system for this service. An example **passwd(5)** line for this user would be:
 ```
-p2pool:*:818:818::0:0:Monero P2Pool:/var/db/p2pool:/usr/sbin/nologin
+p2pool:*:818:818::0:0:CAMO P2Pool:/var/db/p2pool:/usr/sbin/nologin
 ```
 Also an example **group(5)** line:
 ```
